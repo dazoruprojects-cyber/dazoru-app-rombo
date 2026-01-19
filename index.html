@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAZORU PROYECTOS</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <style>
+        :root { --primary: #1e3a8a; --accent: #3b82f6; --bg: #f3f4f6; --text: #1f2937; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px; margin: 0; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid var(--bg); padding-bottom: 15px; }
+        h1 { margin: 0; color: var(--primary); font-size: 1.8rem; }
+        p.subtitle { color: #6b7280; margin: 5px 0 0 0; }
+        .grid-layout { display: grid; grid-template-columns: 320px 1fr; gap: 30px; }
+        @media (max-width: 900px) { .grid-layout { grid-template-columns: 1fr; } }
+        .controls { background: #f9fafb; padding: 20px; border-radius: 8px; border: 1px solid #e5e7eb; display: flex; flex-direction: column; gap: 15px; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; }
+        .checkbox-group { display: flex; align-items: center; gap: 10px; background: white; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; }
+        .checkbox-group input { width: 18px; height: 18px; cursor: pointer; }
+        .checkbox-group label { margin: 0; cursor: pointer; font-weight: normal; color: #333; }
+        label { font-weight: 600; font-size: 0.85rem; color: #4b5563; }
+        input[type="number"], select { padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 1rem; background: white; width: 100%; box-sizing: border-box; }
+        input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+        #tipoDiseno { border: 2px solid var(--primary); background-color: #eff6ff; font-weight: bold; color: var(--primary); }
+        .badge-auto { display: none; background: #dbeafe; color: #1e40af; font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; width: fit-content; }
+        button { background: var(--primary); color: white; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        button:hover { background: #1e3a8a; opacity: 0.9; }
+        button.secondary { background: #4b5563; }
+        .canvas-box { border: 2px dashed #e5e7eb; border-radius: 8px; padding: 20px; display: flex; justify-content: center; align-items: flex-start; overflow: auto; min-height: 400px; }
+        canvas { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); background: white; }
+        .tabla-resultados { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9rem; }
+        .tabla-resultados th, .tabla-resultados td { border: 1px solid #e5e7eb; padding: 10px; text-align: center; }
+        .tabla-resultados th { background: #f3f4f6; color: var(--primary); }
+        @media print {
+            .controls, button { display: none; }
+            .container { box-shadow: none; border: none; width: 100%; }
+            .grid-layout { display: block; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>DAZORU PROYECTOS</h1>
+        <p class="subtitle">Sistema de Corte y Modulación</p>
+    </header>
+
+    <div class="grid-layout">
+        <aside class="controls">
+            <div class="input-group">
+                <label>TIPO DE DISEÑO</label>
+                <select id="tipoDiseno" onchange="recalcularSiEsAuto()">
+                    <option value="rombo">💎 Espejos en Rombo (Diamond)</option>
+                    <option value="cuadricula">▦ Espejos Rectangulares / Cuadrados</option>
+                </select>
+            </div>
+            <hr style="width:100%; border:0; border-top:1px solid #ddd; margin: 5px 0;">
+            <div class="input-group"><label>Ancho Muro (cm)</label><input type="number" id="ancho" value="150" oninput="recalcularSiEsAuto()"></div>
+            <div class="input-group"><label>Alto Muro (cm)</label><input type="number" id="alto" value="200" oninput="recalcularSiEsAuto()"></div>
+            <div class="input-group">
+                <label>Modo de Cálculo (Forma)</label>
+                <select id="modo" onchange="cambiarModo()">
+                    <option value="manual">🛠️ MODO MANUAL</option>
+                    <option disabled>──────────</option>
+                    <option value="1">🤖 AUTO: Cuadrados (1:1)</option>
+                    <option value="1.5">🤖 AUTO: Estilizados (1:1.5)</option>
+                    <option value="2">🤖 AUTO: Alargados (1:2)</option>
+                </select>
+            </div>
+            <div class="input-group"><label>Columnas (Ancho)</label><input type="number" id="nx" value="3" oninput="recalcularSiEsAuto()"></div>
+            <div class="input-group"><label>Filas (Alto) <span id="autoBadge" class="badge-auto">IA</span></label><input type="number" id="ny" value="4"></div>
+            <div class="checkbox-group"><input type="checkbox" id="verMedidas" checked onchange="dibujar()"><label for="verMedidas">Mostrar medidas</label></div>
+            <button onclick="dibujar()">🔄 GENERAR PLANO</button>
+            <button class="secondary" onclick="window.print()">🖨️ IMPRIMIR</button>
+        </aside>
+        <main>
+            <div class="canvas-box"><canvas id="lienzo"></canvas></div>
+            <table class="tabla-resultados"><thead><tr><th>Cant.</th><th>Tipo</th><th>Medidas</th><th>ID Visual</th></tr></thead><tbody id="cuerpoTabla"></tbody></table>
+        </main>
+    </div>
+</div>
+
+<script>
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+
+    function cambiarModo() {
+        const modo = document.getElementById('modo').value;
+        const inputNY = document.getElementById('ny');
+        const badge = document.getElementById('autoBadge');
+        if (modo === 'manual') {
+            inputNY.disabled = false; inputNY.style.backgroundColor = "white"; badge.style.display = "none";
+        } else {
+            inputNY.style.backgroundColor = "#f0f9ff"; badge.style.display = "inline-block"; recalcularSiEsAuto();
+        }
+    }
+    function recalcularSiEsAuto() {
+        const modo = document.getElementById('modo').value;
+        const tipoDiseno = document.getElementById('tipoDiseno').value;
+        if (modo === 'manual') { dibujar(); return; }
+        const W = parseFloat(document.getElementById('ancho').value);
+        const H = parseFloat(document.getElementById('alto').value);
+        const nX = parseInt(document.getElementById('nx').value);
+        const ratio = parseFloat(modo);
+        if (W && H && nX) {
+            let filas = 1;
+            if (tipoDiseno === 'rombo') {
+                const diagH = W / nX; const diagV_ideal = diagH * ratio; const pasoV = diagV_ideal / 2;
+                filas = Math.round(H / pasoV);
+            } else {
+                const anchoPieza = W / nX; const altoPiezaIdeal = anchoPieza * ratio;
+                filas = Math.round(H / altoPiezaIdeal);
+            }
+            if (filas < 1) filas = 1;
+            document.getElementById('ny').value = filas; dibujar();
+        }
+    }
+    function dibujar() {
+        const W = parseFloat(document.getElementById('ancho').value);
+        const H = parseFloat(document.getElementById('alto').value);
+        const nX = parseInt(document.getElementById('nx').value);
+        const nY = parseInt(document.getElementById('ny').value);
+        const mostrarMedidas = document.getElementById('verMedidas').checked;
+        const tipoDiseno = document.getElementById('tipoDiseno').value;
+        if (!W || !H || !nX || !nY) return;
+        const canvas = document.getElementById('lienzo'); const ctx = canvas.getContext('2d');
+        const escala = Math.min(800 / W, 600 / H);
+        canvas.width = W * escala; canvas.height = H * escala;
+        let dH, pV, dV;
+        if (tipoDiseno === 'rombo') { dH = W / nX; pV = H / nY; dV = pV * 2; } 
+        else { dH = W / nX; pV = H / nY; dV = pV; }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let inventario = {}; let contadorID = 1;
+        let rEnd = (tipoDiseno === 'rombo') ? nY : nY - 1; let cEnd = (tipoDiseno === 'rombo') ? nX : nX - 1;
+        for (let r = 0; r <= rEnd; r++) {
+            for (let c = 0; c <= cEnd; c++) {
+                let x, y;
+                if (tipoDiseno === 'rombo') { x = c * dH; if (r % 2 !== 0) x -= dH / 2; y = r * pV; } 
+                else { x = (c * dH) + (dH / 2); y = (r * pV) + (pV / 2); }
+                let marginCheck = (tipoDiseno === 'rombo') ? dH : 0.1;
+                if (x > -marginCheck && x < W + marginCheck && y > -marginCheck && y < H + marginCheck) {
+                    procesarPieza(ctx, x, y, dH, dV, escala, W, H, contadorID, inventario, mostrarMedidas, tipoDiseno);
+                    let dentro;
+                    if (tipoDiseno === 'rombo') dentro = (x >= -dH/2 && x <= W+dH/2 && y >= 0 && y <= H);
+                    else dentro = true;
+                    if (dentro) contadorID++;
+                }
+            }
+        }
+        renderTabla(inventario);
+    }
+    function procesarPieza(ctx, cx, cy, w, h, s, W, H, id, inv, mostrarMedidas, tipo) {
+        let pts = [];
+        if (tipo === 'rombo') pts = [{x:cx,y:cy-h/2}, {x:cx+w/2,y:cy}, {x:cx,y:cy+h/2}, {x:cx-w/2,y:cy}];
+        else pts = [{x:cx-w/2,y:cy-h/2}, {x:cx+w/2,y:cy-h/2}, {x:cx+w/2,y:cy+h/2}, {x:cx-w/2,y:cy+h/2}];
+        ctx.save(); const region = new Path2D(); region.rect(0, 0, W*s, H*s); ctx.clip(region);
+        ctx.beginPath(); ctx.moveTo(pts[0].x * s, pts[0].y * s);
+        pts.forEach(p => ctx.lineTo(p.x * s, p.y * s)); ctx.closePath();
+        const margen = 0.05; const esEntero = pts.every(p => p.x >= -margen && p.x <= W+margen && p.y >= -margen && p.y <= H+margen);
+        ctx.fillStyle = esEntero ? "rgba(59, 130, 246, 0.2)" : "rgba(249, 115, 22, 0.2)";
+        ctx.strokeStyle = esEntero ? "#1e3a8a" : "#c2410c";
+        ctx.fill(); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+        const poly = pts.map(p => ({x:Math.max(0,Math.min(W,p.x)), y:Math.max(0,Math.min(H,p.y))}));
+        const xs = poly.map(p => p.x); const ys = poly.map(p => p.y);
+        let wReal = Math.max(...xs) - Math.min(...xs); let hReal = Math.max(...ys) - Math.min(...ys);
+        if (wReal < 0.1 || hReal < 0.1) return;
+        if (wReal > 8 && hReal > 5) {
+            ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.font = "bold 11px sans-serif";
+            const txtX = (Math.min(...xs) + wReal/2) * s; const txtY = (Math.min(...ys) + hReal/2) * s;
+            const etiqueta = esEntero ? "E" : "P"+id; const offsetID = mostrarMedidas ? -3 : 3;
+            ctx.fillText(etiqueta, txtX, txtY + offsetID);
+            if (mostrarMedidas) { ctx.font = "9px sans-serif"; ctx.fillStyle = "#444"; ctx.fillText(`${wReal.toFixed(1)}x${hReal.toFixed(1)}`, txtX, txtY + 9); }
+        }
+        const key = `${wReal.toFixed(1)} x ${hReal.toFixed(1)}`;
+        if (!inv[key]) inv[key] = {tipo: esEntero ? "ENTERO" : "CORTE", medidas: key, cantidad: 0, ids: []};
+        inv[key].cantidad++; if (!esEntero) inv[key].ids.push("P"+id);
+    }
+    function renderTabla(inv) {
+        const tbody = document.getElementById('cuerpoTabla'); tbody.innerHTML = "";
+        const keys = Object.keys(inv).sort((a,b) => (inv[a].tipo === "ENTERO" ? -1 : 1));
+        keys.forEach(k => {
+            const item = inv[k]; const tr = document.createElement('tr');
+            let idsDisplay = item.tipo !== "ENTERO" ? (item.ids.length > 8 ? item.ids.slice(0,5).join(", ")+"... ("+item.ids.length+")" : item.ids.join(", ")) : "Todas las piezas 'E'";
+            tr.innerHTML = `<td style="font-weight:bold;font-size:1.1em">${item.cantidad}</td><td style="color:${item.tipo==='ENTERO'?'#1e40af':'#ea580c'}"><b>${item.tipo}</b></td><td>${item.medidas} cm</td><td style="font-size:0.85em;color:#666">${idsDisplay}</td>`;
+            tbody.appendChild(tr);
+        });
+    }
+    window.onload = function() { cambiarModo(); dibujar(); };
+</script>
+</body>
+</html>
